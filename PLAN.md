@@ -3,7 +3,7 @@
 > Source de vérité : `PROMPT_CLAUDE_CODE_job_agent.md` (cahier des charges).
 > Ce fichier est mis à jour à la fin de chaque session de travail.
 
-**Dernière mise à jour :** 2026-08-05 — fin de session 1 (Phase 0).
+**Dernière mise à jour :** 2026-08-05 — fin de session 2 (CV et lettre de référence intégrés).
 
 ---
 
@@ -83,7 +83,9 @@ Ces choix sont les défauts retenus faute de réponse à la Phase 0. Chacun est 
 
 ### Phase 3 — Module B (candidature, sans envoi)
 
-- [ ] `data/profil.yaml` + `data/faits.md` remplis à partir des réponses de Mathis
+- [x] `data/profil.yaml` + `data/faits.md` remplis à partir du CV et de la lettre WENETCOM *(7 `[TROU]` mineurs restants, non bloquants)*
+- [x] `data/ton_reference.md` — calibrage stylistique à partir de la lettre WENETCOM
+- [x] `data/cv/cv_generaliste.pdf` en place *(variantes motorsport et embarqué à produire)*
 - [ ] Gabarits `templates/` : motorsport, embarqué/logiciel, test & validation, spontanée
 - [ ] Générateur de LM : prompt ne recevant **que** le profil + l'offre
 - [ ] **Passe de vérification factuelle** (second appel, prompt dédié) → marqueurs `[TROU: ...]`
@@ -157,9 +159,40 @@ La classification des réponses (Phase 5) est un cas d'usage court et simple : `
 Suivis en détail dans `JOURNAL.md` §Questions en attente.
 
 1. **OS et disponibilité de la machine** → conditionne la planification et le backend PDF.
-2. **Comptes et clés API** (Anthropic, Google Cloud, France Travail) → conditionne les Phases 3 et 4.
-3. **Données de profil** (§2 du cahier des charges) → **bloquant pour la Phase 3** : aucune lettre ne peut être générée sans `data/profil.yaml` rempli, et aucune donnée ne sera inventée (§7.1).
-4. **CV en PDF** (variantes) → bloquant pour la Phase 3.
+2. **Comptes et clés API** (Anthropic, Google Cloud, France Travail) → conditionne les Phases 2, 3 et 4.
+3. ~~Données de profil~~ → **levé** en session 2 par le CV et la lettre WENETCOM. Reste 7 `[TROU]` mineurs, listés ci-dessous.
+4. ~~CV en PDF~~ → **levé**. Les variantes `cv_motorsport.pdf` et `cv_embarque.pdf` restent à produire (question B6).
 5. **Stratégie** : volume hebdomadaire, zones acceptées, entreprises prioritaires et exclues.
+6. **Échantillons de ton manquants** → un seul disponible (WENETCOM, poste IT réseau). Le registre motorsport, cible principale, n'est représenté par aucun échantillon.
+
+### `[TROU]` restants dans le profil
+
+Aucun n'empêche de générer une lettre ; ils apparaîtront en clair dans la file de validation.
+
+| Champ | Où | Impact si non renseigné |
+|-|-|-|
+| URL LinkedIn | `identite.yaml` | Signature d'e-mail incomplète (§7.4) |
+| Véhicule personnel | `profil.yaml` | Permis B attesté ; mobilité réelle non démontrable |
+| Rayon de mobilité, déménagement | `profil.yaml` | Scoring géographique dégradé (Phase 2) |
+| Type et durée de contrat | `profil.yaml` | Paragraphe P4 « modalités pratiques » incomplet |
+| Statut administratif ISEN | `profil.yaml` | **Le plus sensible** : affirmation vérifiable par un recruteur |
+| Certification anglais | `profil.yaml` | Aucun niveau chiffré affirmable |
+| Sujets interdits en lettre | `profil.yaml` | Aucun garde-fou éditorial |
 
 Les Phases 1 et 2 ne dépendent d'aucun de ces points et peuvent démarrer dès validation du plan.
+
+---
+
+## 6. Confidentialité — le dépôt est public
+
+`Milooze/alternance` est un dépôt **public**. Le partage des données est donc :
+
+| Versionné | Non versionné (`.gitignore`) |
+|-|-|
+| `data/profil.yaml` — expériences, compétences, formation | `data/identite.yaml` — téléphone, adresse, date de naissance |
+| `data/faits.md` — descriptions de projets | `data/cv/` — CV en PDF |
+| `data/ton_reference.md` — calibrage stylistique | `data/entreprises_cibles.csv` — contacts recruteurs (RGPD §4.1) |
+| Les `*.example.*` correspondants | `data/candidatures.db`, `logs/`, `.env`, jetons OAuth |
+
+Contrôle systématique avant chaque commit : `git grep` sur les fichiers indexés
+pour le téléphone, l'adresse, le code postal, la date de naissance et l'e-mail.

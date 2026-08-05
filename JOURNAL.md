@@ -4,6 +4,132 @@ Ordre antichronologique : la session la plus récente en premier.
 
 ---
 
+## Session 2 — 2026-08-05 — Réception du CV et d'une lettre de référence
+
+### Contexte
+
+Réception de `CV_Mathis_Baudoin.pdf` et de `Candidature_alternance_-_WENETCOM.docx`.
+Ces deux documents lèvent l'essentiel des blocages B-01 et B-02 de la session 1.
+Contenu extrait, structuré et versé dans `data/`.
+
+### D-07 — Le dépôt est public : séparation des données personnelles
+
+**Constat :** vérification faite via l'API GitHub, `Milooze/alternance` est
+**public** (`"visibility": "public"`). Ce n'était mentionné nulle part dans le
+cahier des charges et ça change plusieurs choses.
+
+**Retenu :** séparation en deux catégories.
+
+| Catégorie | Fichier | Versionné ? |
+|-|-|-|
+| Contenu professionnel (expériences, compétences, formation, projets) | `data/profil.yaml`, `data/faits.md`, `data/ton_reference.md` | ✅ oui |
+| Coordonnées (téléphone, adresse postale, date de naissance, e-mail) | `data/identite.yaml` | ❌ non — modèle `identite.example.yaml` |
+| CV en PDF | `data/cv/` | ❌ non |
+| Contacts recruteurs | `data/entreprises_cibles.csv` | ❌ non — modèle `.example.csv` |
+
+**Raison :** le contenu professionnel est déjà diffusé à des inconnus à chaque
+candidature — le publier n'ajoute aucune exposition. La combinaison
+téléphone + adresse postale + date de naissance, en revanche, est précisément ce
+que les robots collectent sur GitHub, et elle n'a aucune raison d'y être. Même
+raisonnement pour le CV, qui contient les deux.
+
+**Conséquence non évidente, à ne pas oublier en Phase 6 :** le §4.1 impose que
+les données de contact collectées « restent strictement locales ». Sur un dépôt
+public, un `entreprises_cibles.csv` rempli d'adresses de recruteurs serait une
+publication de données personnelles de tiers — un vrai problème RGPD, pas une
+formalité. D'où son exclusion **avant** qu'il existe. Idem pour
+`candidatures.db`, déjà exclue en session 1.
+
+**Alternative écartée :** passer le dépôt en privé. C'est le choix de Mathis, pas
+le mien, et la séparation ci-dessus reste de toute façon la bonne hygiène — un
+dépôt privé peut être rendu public d'un clic.
+
+**Vérification :** `git grep` sur les fichiers indexés pour le téléphone,
+l'adresse, le code postal, la date de naissance et l'e-mail avant chaque commit.
+Aucune occurrence.
+
+### D-08 — Traçabilité des faits par champ `source`
+
+**Retenu :** chaque entrée de `profil.yaml` et chaque section de `faits.md` porte
+sa source : `cv`, `lm_wenetcom` ou `cdc` (cahier des charges).
+
+**Raison :** le §7.1 exige qu'une affirmation soit traçable. Un fichier plat de
+faits sans provenance rend la passe de vérification incapable de distinguer un
+élément figurant au CV (que le recruteur va lire) d'un élément mentionné
+seulement dans le cahier des charges. Ce n'est pas la même chose : affirmer en
+lettre une compétence absente du CV joint crée une incohérence visible dans le
+même e-mail.
+
+### Divergences relevées entre les sources
+
+Consignées sans arbitrage — je ne fusionne pas des sources qui se contredisent.
+
+1. **CAO : SolidWorks (CV) vs Rhino 8 (cahier des charges).** Deux logiciels
+   différents. Conservés séparément, question posée en B5. Aucune lettre ne doit
+   parler d'une « maîtrise CAO » générique qui gommerait la différence.
+2. **Intitulé ORECA :** « apprenti technicien — électronique embarquée » (CV) vs
+   « technicien câbleur électrique » (cahier des charges). Deux formulations du
+   même poste. Le CV fait foi, puisque c'est lui qui est joint à l'envoi.
+3. **SPIE, chargé d'affaires (avril–juin 2025) :** absent du cahier des charges,
+   découvert dans le CV. C'est le seul contrepoids non technique du dossier —
+   utile pour tout poste à composante gestion de projet ou relation client.
+4. **Rythme d'alternance :** `[À COMPLÉTER]` au cahier des charges, désormais
+   établi à **2 semaines entreprise / 2 semaines école**, cohérent entre le CV et
+   la lettre WENETCOM. C'est le seul point que le cahier qualifiait de
+   « CRITIQUE » et il est maintenant tranché.
+5. **Statut ISEN :** le CV et la lettre présentent l'intégration comme acquise
+   (« j'intègre à la rentrée 2026 »). Le statut administratif — admis ou en
+   attente — n'est explicité nulle part. Marqué `[TROU]` : c'est le genre
+   d'affirmation qu'un recruteur peut vérifier.
+
+### Apports nouveaux, absents du cahier des charges
+
+- **Certifications et habilitations :** GIES niveau 1, ATEX, habilitations
+  électriques B0/B1V/BR, travail en hauteur, accueil sécurité pétrochimique.
+  C'est le différenciateur le plus fort du dossier face à un profil scolaire :
+  seul élément prouvant une aptitude à intervenir sur site classé sans période
+  d'adaptation. À exploiter systématiquement sur les offres industrielles.
+- **Expériences étang de Berre datées et nommées :** Elengy (Fos-sur-Mer, 2024,
+  instrumentiste terminal méthanier), TEP (Marseille, 2024, travaux
+  électriques), SMRI (Martigues, étés 2022–2023, pétrochimie et robinetterie).
+- **Compétences CV non listées au cahier des charges :** STM32, Zynq/Zybo, VHDL,
+  automatisme PLC, instrumentation industrielle.
+- **Baccalauréat :** Lycée Paul Langevin, Martigues, 2022, spécialités Maths et
+  Sciences de l'Ingénieur, option Maths expertes.
+
+### Sur la lettre WENETCOM
+
+Utilisée uniquement comme calibrage stylistique (`data/ton_reference.md`), jamais
+comme source factuelle réutilisable telle quelle.
+
+Deux observations utiles pour les gabarits :
+
+- **Elle fait 6 paragraphes ; le §7.2 en impose 4.** La correspondance retenue
+  est documentée dans `ton_reference.md`. Le paragraphe supprimé est celui des
+  qualités humaines : interchangeable d'une lettre à l'autre, donc sans valeur
+  discriminante — exactement le « remplissage générique » que le §7.2 proscrit.
+- **Le trait le plus fort de cette lettre est la reconnaissance explicite de
+  l'écart de profil** (« Bien que mon parcours soit aujourd'hui davantage orienté
+  vers les systèmes embarqués que vers l'administration réseau »). C'est ce qui
+  la rend crédible. À conserver comme règle de génération quand l'offre s'écarte
+  du profil, plutôt que de laisser le modèle broder une adéquation qui n'existe pas.
+
+### État des blocages
+
+| # | Blocage | État |
+|-|-|-|
+| B-01 | `profil.yaml` non renseignable | 🟢 **Levé pour l'essentiel.** Reste 7 `[TROU]` mineurs (LinkedIn, véhicule, mobilité, type de contrat, statut ISEN, certification anglais, sujets interdits). Aucun n'empêche de générer une lettre ; ils apparaîtront en clair dans la file de validation. |
+| B-02 | Aucun CV | 🟢 **Levé.** `data/cv/cv_generaliste.pdf` en place. Les variantes motorsport et embarqué restent à produire (question B6). |
+| B-03 | Clés API non confirmées | 🔴 Inchangé. |
+| B-04 | *(nouveau)* Un seul échantillon de ton, sur un poste IT réseau — le registre motorsport, qui est la cible principale, n'est représenté par aucun échantillon. | 🟡 Non bloquant, mais dégrade la qualité du gabarit `motorsport`. |
+
+### Ce qui reste vrai
+
+Aucune ligne de code écrite. Les Phases 1 et 2 attendent toujours la validation
+du plan ; elles ne dépendent d'aucune donnée de profil.
+
+---
+
 ## Session 1 — 2026-08-05 — Phase 0
 
 ### Contexte

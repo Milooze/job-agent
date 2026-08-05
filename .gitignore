@@ -11,11 +11,16 @@ client_secret*.json
 *.key
 
 # Données personnelles et d'exploitation
+# ⚠️ Ce dépôt est PUBLIC — voir JOURNAL.md D-07.
+data/identite.yaml
+!data/identite.example.yaml
+data/entreprises_cibles.csv
+!data/entreprises_cibles.example.csv
 data/candidatures.db
 data/candidatures.db-*
 data/*.db
 data/backups/
-data/cv/
+data/cv/*
 !data/cv/.gitkeep
 logs/
 *.log

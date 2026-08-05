@@ -1,0 +1,260 @@
+# =============================================================================
+# PROFIL — source de vérité factuelle (cahier des charges §2 et §7.1)
+#
+# RÈGLE ABSOLUE : toute affirmation d'une lettre de motivation doit être
+# traçable à une entrée de ce fichier ou de `faits.md`. Rien d'autre.
+#
+# Chaque entrée porte un champ `source` indiquant d'où vient l'information :
+#   cv           → CV_Mathis_Baudoin.pdf (2026-08-05)
+#   lm_wenetcom  → lettre de motivation WENETCOM rédigée par Mathis
+#   cdc          → PROMPT_CLAUDE_CODE_job_agent.md (cahier des charges)
+#
+# Les coordonnées personnelles ne sont PAS dans ce fichier : le dépôt est
+# public. Elles vivent dans `data/identite.yaml`, non versionné.
+# Voir `data/identite.example.yaml`.
+# =============================================================================
+
+identite:
+  nom: BAUDOIN
+  prenom: Mathis
+  nom_complet: Mathis Baudoin
+  # Coordonnées, date de naissance et adresse : voir data/identite.yaml
+  fichier_coordonnees: data/identite.yaml
+
+situation:
+  titre_recherche: "Alternance ingénieur — électronique & systèmes embarqués"
+  source: cv
+  ville_actuelle: Marseille
+  permis_b: true
+  vehicule_personnel: "[TROU: permis B confirmé au CV, possession d'un véhicule non renseignée]"
+  mobilite_rayon: "[TROU: rayon accepté autour de Marseille non renseigné]"
+  demenagement_possible: "[TROU: non renseigné]"
+
+alternance:
+  ecole_visee: "ISEN Méditerranée — cycle ingénieur, option systèmes embarqués"
+  source: cv
+  rentree: "septembre 2026"
+  rythme: "2 semaines en entreprise / 2 semaines en école"
+  rythme_source: [cv, lm_wenetcom]   # cohérent entre les deux documents
+  date_debut_contrat: "septembre 2026"
+  statut_candidature_isen: >-
+    Le CV et la lettre WENETCOM présentent l'intégration comme acquise
+    ("j'intègre à la rentrée 2026", "prochainement élève ingénieur à l'ISEN").
+    [TROU: statut administratif exact — admis définitivement ou en attente ? —
+    à confirmer avant tout envoi, cf. QUESTIONS_PHASE0.md B3]
+  type_contrat: "[TROU: apprentissage ou professionnalisation ? durée ? non renseigné]"
+
+# -----------------------------------------------------------------------------
+# EXPÉRIENCES PROFESSIONNELLES
+# -----------------------------------------------------------------------------
+experiences:
+
+  - id: oreca
+    intitule: "Apprenti technicien — électronique embarquée"
+    entreprise: ORECA
+    lieu: "Signes (83)"
+    contexte_entreprise: "constructeur et écurie de compétition automobile"
+    debut: "2025-09"
+    fin: "2026-08"
+    en_cours: true
+    source: cv
+    missions:
+      - "Conception de bout en bout d'une « test box » destinée à vérifier tous les capteurs présents sur les prototypes de voitures de l'entreprise."
+      - "Programmation de microcontrôleurs (Arduino, Nucleo) en langage C pour l'acquisition de données."
+      - "Câblage, conception et intégration électrique."
+    complements:
+      - texte: "Catégories de prototypes concernées : LMDh1, ALR23, ARX06, HYU25, FORD."
+        source: cdc
+      - texte: "Le cahier des charges décrit ce poste comme « technicien câbleur électrique » sur véhicules de compétition ; le CV le présente comme « apprenti technicien — électronique embarquée »."
+        source: cdc
+        note: "Deux formulations du même poste. Le CV fait foi pour les envois."
+    detail_long: faits.md#test-box
+
+  - id: spie
+    intitule: "Chargé d'affaires"
+    entreprise: SPIE
+    lieu: "Aix-en-Provence"
+    debut: "2025-04"
+    fin: "2025-06"
+    source: cv
+    missions:
+      - "Gestion et suivi d'affaires en génie électrique : suivi de l'avancement des dossiers, coordination des interventions et échanges avec les différents interlocuteurs."
+      - "Négociation des devis avec les clients."
+    complements:
+      - texte: "Expérience présentée dans la lettre WENETCOM comme « une autre facette du métier, davantage tournée vers la gestion de projet » : suivi d'affaires, coordination d'intervenants, échanges clients, communication avec des interlocuteurs variés, organisation, respect des délais."
+        source: lm_wenetcom
+    note_interne: "Absente du cahier des charges — découverte via le CV. Utile pour les postes à composante gestion de projet / relation client."
+
+  - id: elengy
+    intitule: "Instrumentiste"
+    entreprise: Elengy
+    lieu: "Fos-sur-Mer"
+    annee: 2024
+    source: cv
+    missions:
+      - "Instrumentiste sur terminal méthanier."
+    categorie: "expériences de terrain — étang de Berre"
+
+  - id: tep
+    intitule: "Opérateur travaux électriques"
+    entreprise: TEP
+    lieu: "Marseille"
+    annee: 2024
+    source: cv
+    missions:
+      - "Opérateur travaux électriques sur chantiers."
+    categorie: "expériences de terrain — étang de Berre"
+
+  - id: smri
+    intitule: "Intervenant site pétrochimique et robinetterie industrielle"
+    entreprise: SMRI
+    lieu: "Martigues"
+    periode: "étés 2022 et 2023"
+    source: cv
+    missions:
+      - "Interventions sur site pétrochimique et robinetterie industrielle : environnements réglementés, culture sécurité, rigueur d'exécution."
+    categorie: "expériences de terrain — étang de Berre"
+
+# -----------------------------------------------------------------------------
+# FORMATION
+# -----------------------------------------------------------------------------
+formation:
+
+  - intitule: "Cycle ingénieur ISEN — option systèmes embarqués"
+    etablissement: "ISEN Méditerranée"
+    periode: "rentrée 2026"
+    modalite: "en alternance, rythme 2 semaines entreprise / 2 semaines école"
+    source: cv
+    statut: a_venir
+
+  - intitule: "BUT Génie Électrique et Informatique Industrielle (GEII)"
+    etablissement: "IUT de Marseille — site Saint-Jérôme"
+    periode: "2023 – 2026"
+    modalite: "3e année en cours, en apprentissage"
+    source: cv
+    statut: en_cours
+
+  - intitule: "Baccalauréat général"
+    etablissement: "Lycée Paul Langevin — Martigues"
+    annee: 2022
+    details: "spécialités Mathématiques et Sciences de l'Ingénieur, option Mathématiques expertes"
+    source: cv
+    statut: obtenu
+
+# -----------------------------------------------------------------------------
+# COMPÉTENCES
+# -----------------------------------------------------------------------------
+competences:
+
+  projet_affaires:
+    source: cv
+    items:
+      - "Conduite de projet"
+      - "Suivi d'affaires"
+      - "Analyse du besoin"
+      - "Rédaction de documents et supports techniques"
+
+  techniques:
+    source: cv
+    items:
+      - "Électronique embarquée : Arduino, Nucleo, STM32, Zynq/Zybo"
+      - "Langage C"
+      - "Python (vision par ordinateur, robot Niryo Ned2)"
+      - "VHDL"
+      - "Automatisme (PLC)"
+      - "CAO SolidWorks"
+      - "Instrumentation industrielle"
+
+  techniques_complementaires:
+    source: cdc
+    note: >-
+      Mentionnées dans le cahier des charges mais absentes du CV. Utilisables
+      en lettre puisqu'elles viennent de Mathis, mais à ne pas présenter comme
+      figurant au CV.
+    items:
+      - "Bus CAN (contrôleur intégré Arduino UNO R4, MCP2515)"
+      - "I²C / SPI"
+      - "Multiplexage analogique"
+      - "ESP32"
+      - "OpenCV"
+      - "Node-RED"
+      - "Rhino 8 (CAO mécanique)"
+      - "Lecture de schémas, câblage de harnais, mesure"
+
+  # --- Point de vigilance factuelle -----------------------------------------
+  divergence_cao:
+    description: >-
+      Le CV liste « CAO SolidWorks ». Le cahier des charges mentionne « Rhino 8 »
+      pour l'intégration mécanique de la Test Box. Ce sont deux logiciels
+      différents. Les deux sont conservés séparément et attribués à leur source ;
+      aucune lettre ne doit fusionner les deux ni parler d'une « maîtrise CAO »
+      générique.
+    a_trancher: "Quel logiciel mettre en avant selon le type de poste ? cf. QUESTIONS_PHASE0.md B5"
+
+  certifications_habilitations:
+    source: cv
+    items:
+      - "GIES niveau 1"
+      - "ATEX"
+      - "Habilitations électriques B0, B1V, BR"
+      - "Travail en hauteur"
+      - "Accueil sécurité pétrochimique"
+    accroche_cv: "Habitué aux environnements industriels sensibles et à leurs exigences de sûreté."
+
+  langues:
+    source: cv
+    items:
+      - langue: "Français"
+        niveau: "langue maternelle"
+      - langue: "Anglais"
+        niveau: "technique"
+        certification: "[TROU: aucune certification mentionnée au CV — TOEIC ou autre ?]"
+
+# -----------------------------------------------------------------------------
+# PROFIL PERSONNEL (tel que formulé par Mathis)
+# -----------------------------------------------------------------------------
+qualites:
+  source: cv
+  items:
+    - "Esprit d'équipe"
+    - "Écoute"
+    - "Curiosité"
+    - "Goût de l'analyse"
+    - "Esprit de compétition"
+
+centres_interet:
+  source: cv
+  items:
+    - "Sport automobile"
+    - "Boxe anglaise"
+
+accroche_profil:
+  source: cv
+  texte: >-
+    Étudiant en 3e année de BUT Génie Électrique et Informatique Industrielle,
+    actuellement apprenti chez ORECA (compétition automobile), j'intègre à la
+    rentrée 2026 le cycle ingénieur de l'ISEN, option systèmes embarqués, en
+    alternance. Je recherche une alternance d'ingénieur où m'investir dans des
+    projets techniques exigeants.
+
+projet_professionnel:
+  source: cdc
+  texte: >-
+    Me spécialiser en systèmes électroniques embarqués appliqués au sport
+    automobile de compétition. Objectif prioritaire : poursuivre chez ORECA en
+    cycle ingénieur. Ouvert à l'aéronautique / défense / automobile embarqué à
+    défaut.
+  candidatures_en_cours:
+    - entreprise: Thales
+      poste: "alternance ingénieur logiciel"
+      source: cdc
+    - entreprise: WENETCOM
+      poste: "Administrateur Réseau & Chef de Projet IT (H/F)"
+      lieu: "La Penne-sur-Huveaune (13821)"
+      source: lm_wenetcom
+
+# -----------------------------------------------------------------------------
+# SUJETS INTERDITS EN LETTRE
+# -----------------------------------------------------------------------------
+interdits:
+  - "[TROU: aucun sujet interdit renseigné — cf. QUESTIONS_PHASE0.md B8]"

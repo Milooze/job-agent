@@ -1,0 +1,35 @@
+# =============================================================================
+# IDENTITÉ — coordonnées personnelles
+#
+# ⚠️  Ce dépôt est PUBLIC. Ce fichier est le modèle ; la version réelle
+#     (`data/identite.yaml`) est exclue par `.gitignore` et ne doit JAMAIS
+#     être commitée. Téléphone, adresse postale et date de naissance réunis
+#     sur un dépôt public sont exactement ce que les robots collectent.
+#
+# Installation : copier ce fichier en `data/identite.yaml` et le remplir.
+#     cp data/identite.example.yaml data/identite.yaml
+# =============================================================================
+
+etat_civil:
+  nom: BAUDOIN
+  prenom: Mathis
+  date_naissance: "AAAA-MM-JJ"
+
+contact:
+  email: "prenom.nom@example.com"       # adresse utilisée pour les candidatures
+  email_test: "prenom.nom@example.com"  # adresse de test pour la Phase 4
+  telephone: "0X XX XX XX XX"
+
+adresse:
+  ligne1: "numéro et rue"
+  code_postal: "13000"
+  ville: "Marseille"
+
+liens:
+  linkedin: "https://www.linkedin.com/in/..."   # URL complète
+  github: ""                                    # optionnel
+  portfolio: ""                                 # optionnel
+
+# Bloc de signature apposé en bas de chaque e-mail (§7.4).
+# Laisser vide pour que l'outil le construise à partir des champs ci-dessus.
+signature_email: ""
