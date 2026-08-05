@@ -1,3 +1,56 @@
+# ---------------------------------------------------------------
+# Secrets — ne JAMAIS commiter (cahier des charges §0.9, §11, §13)
+# ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+credentials.json
+token.json
+client_secret*.json
+*.pem
+*.key
+
+# Données personnelles et d'exploitation
+data/candidatures.db
+data/candidatures.db-*
+data/*.db
+data/backups/
+data/cv/
+!data/cv/.gitkeep
+logs/
+*.log
+
+# Sorties générées
+out/
+generated/
+*.pdf
+!templates/**/*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env.venv
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Éditeurs / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---------------------------------------------------------------
+# Artefacts C/C++ (hérités du dépôt d'origine)
+# ---------------------------------------------------------------
+
 # Prerequisites
 *.d
 
