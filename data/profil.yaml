@@ -37,12 +37,19 @@ alternance:
   rythme: "2 semaines en entreprise / 2 semaines en école"
   rythme_source: [cv, lm_wenetcom]   # cohérent entre les deux documents
   date_debut_contrat: "septembre 2026"
-  statut_candidature_isen: >-
-    Le CV et la lettre WENETCOM présentent l'intégration comme acquise
-    ("j'intègre à la rentrée 2026", "prochainement élève ingénieur à l'ISEN").
-    [TROU: statut administratif exact — admis définitivement ou en attente ? —
-    à confirmer avant tout envoi, cf. QUESTIONS_PHASE0.md B3]
-  type_contrat: "[TROU: apprentissage ou professionnalisation ? durée ? non renseigné]"
+  statut_candidature_isen: "admis"
+  statut_source: "confirmé par Mathis le 2026-08-05"
+  statut_formulation: >-
+    Admis à l'ISEN en cycle ingénieur, spécialité systèmes embarqués.
+    Entrée en 1re année du cycle ingénieur, qui en compte 3.
+  annee_cycle: 1
+  duree_cycle_ans: 3
+  type_contrat: >-
+    [TROU: nature du contrat (apprentissage ou professionnalisation) et durée
+    d'engagement non précisées. Le cycle dure 3 ans ; savoir si le contrat est
+    signé pour les 3 années ou renouvelé annuellement change l'argumentaire —
+    un engagement de 3 ans est un argument fort côté entreprise. cf.
+    QUESTIONS_PHASE0.md B3]
 
 # -----------------------------------------------------------------------------
 # EXPÉRIENCES PROFESSIONNELLES
@@ -181,15 +188,22 @@ competences:
       - "Rhino 8 (CAO mécanique)"
       - "Lecture de schémas, câblage de harnais, mesure"
 
-  # --- Point de vigilance factuelle -----------------------------------------
-  divergence_cao:
-    description: >-
-      Le CV liste « CAO SolidWorks ». Le cahier des charges mentionne « Rhino 8 »
-      pour l'intégration mécanique de la Test Box. Ce sont deux logiciels
-      différents. Les deux sont conservés séparément et attribués à leur source ;
-      aucune lettre ne doit fusionner les deux ni parler d'une « maîtrise CAO »
-      générique.
-    a_trancher: "Quel logiciel mettre en avant selon le type de poste ? cf. QUESTIONS_PHASE0.md B5"
+  # --- Divergence CAO : tranchée le 2026-08-05 -------------------------------
+  cao:
+    source: "confirmé par Mathis le 2026-08-05"
+    resolution: >-
+      Les deux logiciels sont réellement utilisés. La divergence CV / cahier des
+      charges n'en était pas une : le CV ne mentionnait que SolidWorks.
+    items:
+      - logiciel: "SolidWorks"
+        contexte: "CAO mécanique — figure au CV"
+      - logiciel: "Rhino 8"
+        contexte: "intégration mécanique de la Test Box chez ORECA"
+    regle_de_generation: >-
+      Les deux peuvent être cités. Ne jamais écrire « maîtrise de la CAO » sans
+      nommer le logiciel : le nom précis est ce qui a de la valeur pour un
+      recruteur technique. Rhino 8 est le plus pertinent en contexte motorsport
+      puisqu'il est rattaché à un projet réel et racontable.
 
   certifications_habilitations:
     source: cv

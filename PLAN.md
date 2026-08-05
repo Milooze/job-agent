@@ -3,7 +3,7 @@
 > Source de vérité : `PROMPT_CLAUDE_CODE_job_agent.md` (cahier des charges).
 > Ce fichier est mis à jour à la fin de chaque session de travail.
 
-**Dernière mise à jour :** 2026-08-05 — fin de session 2 (CV et lettre de référence intégrés).
+**Dernière mise à jour :** 2026-08-05 — fin de session 3 (Phase 1 livrée, 76 tests au vert).
 
 ---
 
@@ -11,9 +11,9 @@
 
 | Phase | Contenu | Livrable vérifiable | État |
 |-|-|-|-|
-| **0** | Interview + choix de stack + `PLAN.md` | Questions posées, plan validé par Mathis | 🟡 **En cours** — questions posées (`QUESTIONS_PHASE0.md`), plan écrit, **en attente de validation** |
-| **1** | Socle : structure, config, DB, modèles, CLI vide, tests | `pytest` vert, `job-agent --help` fonctionne | ⚪ Non démarrée |
-| **2** | Module A — France Travail + dédoublonnage + scoring + `job-agent search` | Offres réelles en base, consultables | ⚪ Non démarrée |
+| **0** | Interview + choix de stack + `PLAN.md` | Questions posées, plan validé par Mathis | ✅ **Terminée** — plan validé le 2026-08-05 |
+| **1** | Socle : structure, config, DB, modèles, CLI vide, tests | `pytest` vert, `job-agent --help` fonctionne | ✅ **Terminée** — 76 tests au vert |
+| **2** | Module A — France Travail + dédoublonnage + scoring + `job-agent search` | Offres réelles en base, consultables | 🟡 **Prochaine** — nécessite les identifiants France Travail |
 | **3** | Module B — profil, gabarits, génération LM, vérification factualité, export PDF, **sans envoi** | 5 lettres générées à relire | ⚪ Non démarrée |
 | **4** | Envoi Gmail : OAuth, dry-run, vérifs pré-envoi, file de validation, quotas, fenêtres horaires | 1 e-mail réel vers l'adresse de test | ⚪ Non démarrée |
 | **5** | Module C — lecture des réponses, classification, moteur de relance, planification | Séquence complète simulée | ⚪ Non démarrée |
@@ -53,20 +53,33 @@ Ces choix sont les défauts retenus faute de réponse à la Phase 0. Chacun est 
 - [ ] **Réponses de Mathis** (bloquant pour la Phase 3, pas pour les Phases 1–2)
 - [ ] Validation du plan
 
-### Phase 1 — Socle
+### Phase 1 — Socle ✅
 
-- [ ] Arborescence `src/`, `data/`, `templates/`, `tests/`, `logs/`
-- [ ] `pyproject.toml`, environnement virtuel, dépendances épinglées
-- [ ] `config.yaml` + chargeur validé (Pydantic) — quotas, cadences, fenêtres horaires, seuils
-- [ ] `.env.example` (aucune valeur réelle)
-- [ ] Modèles SQLAlchemy : `entreprise`, `contact`, `offre`, `candidature`, `relance`, `evenement`
-- [ ] Machine à états `Candidature` + journalisation systématique des transitions
-- [ ] Migration Alembic initiale + **sauvegarde automatique de la base avant migration**
-- [ ] Squelette CLI Typer (`search`, `generate`, `review`, `send`, `check`, `report`, `stop`)
-- [ ] Logs structurés horodatés avec rotation quotidienne
-- [ ] Tests : modèles, transitions d'état interdites, chargement de config
+- [x] Arborescence `src/job_agent/`, `data/`, `tests/`, `migrations/`
+- [x] `pyproject.toml`, environnement virtuel, dépendances déclarées
+- [x] `config.yaml` + chargeur validé (Pydantic) — quotas, cadences, fenêtres horaires, seuils
+- [x] `.env.example` (aucune valeur réelle)
+- [x] Modèles SQLAlchemy : `entreprise`, `contact`, `offre`, `candidature`, `relance`, `evenement`
+- [x] Machine à états `Candidature` + journalisation systématique des transitions
+- [x] Migration Alembic initiale + **sauvegarde automatique de la base avant migration**
+- [x] Squelette CLI Typer — les commandes non livrées échouent explicitement (code 2)
+- [x] **Coupe-circuit** (`job-agent stop` / `reprendre`) — livré avant le module d'envoi
+- [ ] Logs structurés horodatés avec rotation quotidienne — *reporté en Phase 2, où il y aura enfin quelque chose à journaliser*
+- [x] Tests : config, modèles, transitions interdites, sauvegarde, CLI, dérive de schéma
 
-**Critère de sortie :** `pytest` vert, `job-agent --help` liste toutes les commandes.
+**Critère de sortie atteint :** 76 tests au vert, `job-agent --help` liste toutes les commandes.
+
+Ce que le socle garantit déjà, avant même qu'un e-mail puisse partir :
+
+| Garantie | Mécanisme |
+|-|-|
+| Aucune transition d'état silencieuse | `changer_statut()` est le seul chemin ; il valide et journalise |
+| Aucune ligne de candidature perdue | Pas de suppression en cascade ; `evenement` est append-only |
+| Aucune adresse non traçable | `contact.source_email` est `NOT NULL` |
+| Aucune offre remontée deux fois | `offre.hash_dedup` unique |
+| Aucune sauvegarde écrasée | Suffixe incrémental si collision d'horodatage |
+| Vérification factuelle non désactivable | Rejetée à la validation de `config.yaml` |
+| Envois coupables à tout instant | Verrou sur disque, survit à l'arrêt du process |
 
 ### Phase 2 — Module A (veille)
 

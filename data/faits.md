@@ -43,9 +43,10 @@ compte.
   fusibles sur 7 lignes, rails mixtes 12 V / 5 V, intégration mécanique sous
   Rhino 8
 
-> ⚠️ Le CV liste « CAO SolidWorks » dans les compétences, le cahier des charges
-> cite « Rhino 8 » pour l'intégration mécanique de cette Test Box. Ne pas
-> fusionner les deux. Voir `profil.yaml` → `competences.divergence_cao`.
+> **CAO — tranché le 2026-08-05 :** Mathis utilise **SolidWorks et Rhino 8**.
+> Le CV ne cite que SolidWorks ; Rhino 8 est l'outil de l'intégration mécanique
+> de cette Test Box. Les deux sont citables. Ne jamais écrire « maîtrise de la
+> CAO » sans nommer le logiciel. Voir `profil.yaml` → `competences.cao`.
 
 ### Prototypes concernés (`cdc`)
 

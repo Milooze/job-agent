@@ -1,0 +1,110 @@
+# =============================================================================
+# Paramètres métier. Aucun secret ici — les clés vont dans `.env`.
+# Ce fichier est versionné : il doit rester lisible et modifiable à la main.
+# =============================================================================
+
+# --- Envoi ------------------------------------------------------------------
+envoi:
+  # Mode par défaut au premier lancement (§9). Passer à false demande une
+  # action explicite : c'est voulu.
+  dry_run: true
+
+  # Plafond quotidien d'e-mails (§4.2). Le rattrapage d'un retard ne l'autorise
+  # jamais à être dépassé (§13).
+  quota_journalier: 25
+
+  # Délai aléatoire entre deux envois, en minutes.
+  delai_min_minutes: 2
+  delai_max_minutes: 8
+
+  # Volume hebdomadaire visé. Plus prudent que le plafond technique.
+  # [À CONFIRMER : QUESTIONS_PHASE0.md C1]
+  quota_hebdomadaire: 15
+
+  fuseau: "Europe/Paris"
+
+  # Créneaux ouvrés (§4.2). Jamais le week-end ni les jours fériés français.
+  jours_autorises: [mardi, mercredi, jeudi]
+  creneaux:
+    - debut: "08:30"
+      fin: "11:00"
+    - debut: "14:00"
+      fin: "16:30"
+  exclure_jours_feries: true
+
+  # Poids maximal des pièces jointes, en octets (§4.2 : < 2 Mo).
+  taille_max_pieces_jointes: 2097152
+
+  # Format de l'objet (§7.4). {poste} et {nom} sont substitués.
+  format_objet: "Candidature alternance — {poste} — {nom}"
+
+# --- Relance ----------------------------------------------------------------
+relance:
+  # Nombre maximal de relances après l'envoi initial (§4.3).
+  nombre_max: 2
+
+  # Délais en jours depuis la candidature initiale.
+  delais_jours: [8, 21]
+
+  # Toute réponse humaine, même négative, stoppe la séquence (§4.3).
+  stop_sur_reponse_humaine: true
+
+  # Une réponse automatique ou un rebond ne compte pas comme une réponse.
+  ignorer_reponses_automatiques: true
+
+  # Délai minimal entre deux candidatures à la même entreprise (§4.3).
+  delai_min_meme_entreprise_jours: 30
+
+# --- Scoring et filtrage ----------------------------------------------------
+matching:
+  # Seuil au-dessus duquel l'envoi peut être automatique en mode
+  # semi-automatique (§9). En dessous : validation manuelle.
+  seuil_envoi_auto: 0.75
+
+  # Les entreprises marquées `priorite = haute` restent TOUJOURS en validation
+  # manuelle, quel que soit le score (§9).
+  priorite_haute_toujours_manuelle: true
+
+  # Une offre hors zone est signalée, jamais écartée silencieusement (§3.3).
+  signaler_hors_zone: true
+
+  zones:
+    priorite_1: ["Var", "Bouches-du-Rhône"]
+    priorite_2: []          # [À COMPLÉTER : QUESTIONS_PHASE0.md C3]
+    eliminatoires: []       # [À COMPLÉTER : QUESTIONS_PHASE0.md C3]
+
+# --- Génération -------------------------------------------------------------
+generation:
+  # Modèle utilisé pour le volume.
+  modele: "claude-sonnet-5"
+
+  # Modèle utilisé pour les entreprises `priorite = haute`. L'écart de coût par
+  # lettre est de l'ordre du centime : sur une candidature ORECA, l'arbitrage
+  # est évident.
+  modele_priorite_haute: "claude-opus-4-8"
+
+  # Modèle de la classification des réponses ambiguës (§8), tâche courte.
+  modele_classification: "claude-haiku-4-5"
+
+  # La passe de vérification factuelle est non désactivable par configuration :
+  # c'est une exigence du §7.1, pas une option. Ce champ est là pour mémoire.
+  verification_factuelle: true
+
+  langue: "fr"
+
+# --- Sources ----------------------------------------------------------------
+sources:
+  france_travail:
+    active: true
+    quota_requetes_par_jour: 500
+  la_bonne_alternance:
+    active: false           # Phase 6
+  ats:
+    active: false           # Phase 6
+
+# --- Journalisation ---------------------------------------------------------
+logs:
+  niveau: "INFO"
+  repertoire: "logs"
+  rotation: "quotidienne"
+  retention_jours: 30

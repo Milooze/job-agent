@@ -12,16 +12,61 @@ Tout s'exécute sur la machine de l'utilisateur. Aucune donnée de contact ne so
 
 ## État du projet
 
-**Phase 0 — cadrage.** Le code n'a pas encore démarré.
+**Phases 0 et 1 terminées.** Le socle tourne : configuration validée, base de données, machine à états, coupe-circuit, migrations, 76 tests au vert. Aucun e-mail ne peut encore partir — l'envoi arrive en Phase 4.
+
+**Prochaine étape :** Phase 2, la veille France Travail. Elle a besoin d'identifiants `francetravail.io`.
 
 | Fichier | Rôle |
 |-|-|
 | `PROMPT_CLAUDE_CODE_job_agent.md` | Cahier des charges — source de vérité |
 | `PLAN.md` | Découpage en phases, état d'avancement, décisions de stack |
-| `JOURNAL.md` | Décisions techniques, alternatives écartées, points bloquants |
-| `QUESTIONS_PHASE0.md` | Interview de cadrage — **à compléter** |
+| `JOURNAL.md` | Décisions techniques, alternatives écartées, bugs et correctifs |
+| `QUESTIONS_PHASE0.md` | Interview de cadrage — quelques points restent ouverts |
 
-**Prochaine étape :** valider le plan. Les Phases 1 et 2 peuvent démarrer immédiatement — elles ne dépendent d'aucune réponse restante.
+---
+
+## Démarrage
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows : .venv\Scripts\activate
+pip install -e ".[dev]"
+
+cp .env.example .env                                  # puis remplir les clés
+cp data/identite.example.yaml data/identite.yaml      # puis remplir
+cp data/entreprises_cibles.example.csv data/entreprises_cibles.csv
+# déposer les CV en PDF dans data/cv/
+
+job-agent config       # valide config.yaml et affiche les paramètres retenus
+alembic upgrade head   # crée la base (sauvegarde automatique si elle existe déjà)
+job-agent statut       # vue d'ensemble
+```
+
+Tests : `pytest`
+
+### Commandes
+
+| Commande | État |
+|-|-|
+| `job-agent config` | Valide `config.yaml` et affiche les paramètres retenus |
+| `job-agent statut` | Coupe-circuit, base, répartition des candidatures |
+| `job-agent stop` / `reprendre` | **Coupe-circuit** : suspend tous les envois immédiatement |
+| `job-agent db init` / `db backup` | Création et sauvegarde de la base |
+| `job-agent search` | Phase 2 |
+| `job-agent generate` | Phase 3 |
+| `job-agent review` / `send` | Phase 4 |
+| `job-agent check` | Phase 5 |
+| `job-agent report` | Phase 7 |
+
+Les commandes des phases non livrées sortent en **code 2** avec un message explicite : une commande qui rend la main sans rien faire est indistinguable d'un succès dans un script.
+
+### Coupe-circuit
+
+```bash
+job-agent stop --motif "erreur repérée dans un gabarit"
+```
+
+Pose `data/ARRET_ENVOIS`. C'est un fichier, pas un état en mémoire : il survit à l'arrêt du process et peut être créé ou supprimé à la main. Tant qu'il est là, aucun envoi ne part.
 
 ---
 

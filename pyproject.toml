@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "job-agent"
+version = "0.1.0"
+description = "Agent de veille, de candidature et de relance pour la recherche d'alternance"
+readme = "README.md"
+# 3.11 et non 3.12 : le socle n'utilise aucune nouveauté 3.12 et cette borne
+# basse évite d'imposer une mise à niveau de l'interpréteur. cf. JOURNAL.md D-09.
+requires-python = ">=3.11"
+
+dependencies = [
+    "SQLAlchemy>=2.0",
+    "alembic>=1.13",
+    "pydantic>=2.6",
+    "PyYAML>=6.0",
+    "typer>=0.12",
+    "python-dateutil>=2.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+]
+
+[project.scripts]
+job-agent = "job_agent.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["error::DeprecationWarning:job_agent.*"]

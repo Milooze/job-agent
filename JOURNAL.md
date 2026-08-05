@@ -4,6 +4,120 @@ Ordre antichronologique : la session la plus récente en premier.
 
 ---
 
+## Session 3 — 2026-08-05 — Phase 1 : le socle
+
+Plan validé par Mathis. Réponses reçues sur la CAO, le statut ISEN et LinkedIn.
+Phase 1 livrée : **76 tests au vert**.
+
+### Réponses intégrées
+
+| Question | Réponse | Effet |
+|-|-|-|
+| B5 — CAO | SolidWorks **et** Rhino 8 | Divergence tranchée : ce n'en était pas une, le CV était juste incomplet. Règle ajoutée : ne jamais écrire « maîtrise de la CAO » sans nommer le logiciel — le nom précis est ce qui parle à un recruteur technique. |
+| B3 — ISEN | Admis, 1re année du cycle ingénieur sur 3 | `statut_candidature_isen: admis`. Le `[TROU]` sur la **nature et la durée du contrat** subsiste : savoir si l'engagement porte sur les 3 ans change l'argumentaire, et un engagement de 3 ans est un argument fort côté entreprise. |
+| B1 — LinkedIn | URL fournie | Enregistrée. **Le slug se termine par `linkdin`, pas `linkedin`.** Peut-être volontaire, mais un lien mort dans la signature de chaque candidature se verrait — à vérifier une fois dans un navigateur. |
+
+### D-09 — Cible Python `>=3.11` et non `3.12`
+
+**Retenu :** `requires-python = ">=3.11"`.
+**Raison :** le conteneur de développement tourne en 3.11.15 et le socle n'utilise
+aucune nouveauté 3.12. Verrouiller sur 3.12 imposerait une mise à niveau
+d'interpréteur sans contrepartie. La borne basse reste relevable le jour où un
+besoin réel apparaît.
+**Note :** `StrEnum` (3.11+) est utilisé — c'est bien la borne minimale, pas 3.10.
+
+### D-10 — Le coupe-circuit avant le module d'envoi
+
+**Retenu :** `job-agent stop` / `job-agent reprendre` livrés en Phase 1, alors que
+l'envoi n'arrive qu'en Phase 4.
+**Raison :** un frein qui n'existe qu'après le moteur n'est pas un frein. Le
+verrou est un fichier sur disque (`data/ARRET_ENVOIS`), pas un état en mémoire :
+il survit à l'arrêt du process et peut être posé à la main pendant qu'une
+exécution est en cours. `exiger_envois_autorises()` est déjà en place ; le module
+d'envoi n'aura qu'à l'appeler.
+
+### D-11 — Les commandes non livrées échouent, elles ne se taisent pas
+
+**Retenu :** `search`, `generate`, `review`, `send`, `check`, `report` sortent en
+code 2 avec un message nommant la phase.
+**Alternative écartée :** ne pas déclarer les commandes tant qu'elles n'existent
+pas. Rejetée parce que `job-agent --help` sert alors de carte du projet.
+**Raison du code non nul :** une commande qui rend la main sans rien faire est
+indistinguable d'un succès dans un script. Sur un outil qui manipule des envois,
+c'est le genre d'ambiguïté qui finit en incident.
+
+### D-12 — Valeurs par défaut posées à la construction, pas au flush
+
+**Problème rencontré :** `mapped_column(default=...)` n'est appliqué qu'à
+l'INSERT. Une `Candidature` fraîchement construite avait donc `statut is None`,
+et `changer_statut()` levait un `AttributeError` au lieu de refuser proprement la
+transition — précisément le cas où l'on veut un garde-fou lisible.
+**Retenu :** écouteurs `event.listens_for(Classe, "init")` qui posent les valeurs
+par défaut dès la construction.
+**Détecté par :** `test_sorties_accessibles_depuis_un_etat_non_terminal`.
+
+### D-13 — Tri des événements sur `(date, id)` et non sur `date` seule
+
+**Problème rencontré :** plusieurs transitions dans la même milliseconde donnent
+un ordre de restitution instable — le journal d'une candidature pouvait
+apparaître dans le désordre.
+**Retenu :** `order_by="Evenement.date, Evenement.id"`.
+**Détecté par :** `test_chaine_nominale_complete`.
+
+### Deux autres bugs corrigés, tous deux trouvés par les tests
+
+1. **Double rattachement de l'événement.** `Evenement(candidature=self, …)` suivi
+   de `self.evenements.append(...)` établissait la relation deux fois ; sur une
+   session en autoflush, l'événement était silencieusement perdu (SAWarning
+   « add operation will not proceed »). Un journal qui perd des lignes viole le
+   §6. Corrigé en ne gardant que l'`append`.
+2. **Clés étrangères inactives.** SQLite ne les applique pas par défaut : une
+   candidature pouvait référencer une offre inexistante sans que rien ne
+   proteste. `PRAGMA foreign_keys=ON` posé à chaque connexion, et
+   `test_cles_etrangeres_appliquees` vérifie que le PRAGMA est bien là.
+
+### Choix de conception notables
+
+- **`contact.source_email` est `NOT NULL`.** Le §6 dit qu'une adresse dont
+  l'origine n'est pas traçable n'est pas utilisée ; le rendre optionnel aurait
+  fait de cette règle une intention plutôt qu'une contrainte.
+- **`verification_factuelle` n'est pas un booléen mais un `Literal[True]`.** Le
+  §7.1 en fait une exigence, pas un réglage : la configuration refuse la valeur
+  `false` au chargement.
+- **`extra="forbid"` sur toute la configuration.** Une faute de frappe dans
+  `config.yaml` (`quota_journalie`) lève une erreur au lieu d'être ignorée, ce
+  qui ferait silencieusement retomber le quota sur sa valeur par défaut.
+- **`StatutOffre.HORS_ZONE` est un état distinct de `ECARTEE`.** Le §3.3 impose
+  qu'une offre hors zone soit signalée et non écartée : deux statuts séparés
+  rendent la confusion impossible.
+- **Test anti-dérive de schéma.** `test_migrations.py` compare le schéma produit
+  par Alembic à celui des modèles. Sans lui, une colonne ajoutée sans migration
+  ne se verrait qu'au premier plantage en exploitation.
+
+### Sur la machine à états
+
+Le §6 dit « sorties possibles à tout moment ». Implémenté littéralement, ce qui
+autorise `detectee → reponse_positive` — une réponse positive avant tout envoi.
+J'ai laissé la règle telle qu'écrite plutôt que d'ajouter une restriction non
+demandée, mais c'est le seul endroit du schéma où une incohérence métier reste
+représentable. À trancher si tu veux que je la resserre.
+
+### Écart assumé avec le plan
+
+Les **logs structurés avec rotation quotidienne** étaient prévus en Phase 1. Ils
+sont reportés en Phase 2 : à ce stade il n'y a rien à journaliser, et une
+infrastructure de logs sans producteur d'événements est un fichier de
+configuration qu'on relira sans jamais l'avoir exercé.
+
+### Ce qui reste à faire côté Mathis
+
+- Passer le dépôt en privé — je n'ai pas d'outil pour le faire (l'API MCP
+  n'expose que la création de dépôt, et `gh` n'est pas disponible).
+- Fournir les identifiants France Travail, sans quoi la Phase 2 ne peut pas être
+  testée contre du réel.
+
+---
+
 ## Session 2 — 2026-08-05 — Réception du CV et d'une lettre de référence
 
 ### Contexte
