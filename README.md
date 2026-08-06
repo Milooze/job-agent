@@ -12,9 +12,11 @@ Tout s'exécute sur la machine de l'utilisateur. Aucune donnée de contact ne so
 
 ## État du projet
 
-**Phases 0 et 1 terminées.** Le socle tourne : configuration validée, base de données, machine à états, coupe-circuit, migrations, 76 tests au vert. Aucun e-mail ne peut encore partir — l'envoi arrive en Phase 4.
+**Phases 0 à 2 terminées.** Le socle tourne et la veille France Travail collecte de vraies offres : 149 tests au vert, aucun appel réseau dans la suite de tests. Aucun e-mail ne peut encore partir — l'envoi arrive en Phase 4.
 
-**Prochaine étape :** Phase 2, la veille France Travail. Elle a besoin d'identifiants `francetravail.io`.
+**Prochaine étape :** Phase 3, la génération de lettres. Elle a besoin d'une clé API Anthropic.
+
+> **À savoir sur France Travail.** L'API ne fournit quasiment jamais d'adresse e-mail exploitable : le champ `contact.courriel` contient le plus souvent « Pour postuler, utiliser le lien suivant : … ». Les offres issues de cette source partent donc en file « à traiter à la main », avec la lettre générée et le lien de candidature. L'envoi automatique sera surtout alimenté par les pages carrières et les candidatures spontanées (Phase 6).
 
 | Fichier | Rôle |
 |-|-|
@@ -52,7 +54,8 @@ Tests : `pytest`
 | `job-agent statut` | Coupe-circuit, base, répartition des candidatures |
 | `job-agent stop` / `reprendre` | **Coupe-circuit** : suspend tous les envois immédiatement |
 | `job-agent db init` / `db backup` | Création et sauvegarde de la base |
-| `job-agent search` | Phase 2 |
+| `job-agent search` | Interroge les sources actives et enregistre les offres |
+| `job-agent offres` | Liste les offres en base, les mieux notées d'abord |
 | `job-agent generate` | Phase 3 |
 | `job-agent review` / `send` | Phase 4 |
 | `job-agent check` | Phase 5 |

@@ -44,12 +44,23 @@ alternance:
     Entrée en 1re année du cycle ingénieur, qui en compte 3.
   annee_cycle: 1
   duree_cycle_ans: 3
+  duree_engagement:
+    source: "confirmé par Mathis le 2026-08-05"
+    preferee_ans: 3
+    minimale_ans: 1
+    formulation: >-
+      Idéalement un engagement sur les 3 années du cycle ingénieur. Un contrat
+      d'un an, renouvelé ou avec changement d'entreprise chaque année, reste
+      possible.
+    regle_de_generation: >-
+      Mettre en avant la disponibilité sur 3 ans : c'est l'argument fort côté
+      entreprise, puisqu'il amortit la formation sur tout le cycle. Ne mentionner
+      la souplesse à 1 an que si l'offre annonce explicitement une durée plus
+      courte — l'évoquer spontanément affaiblirait l'argument principal.
   type_contrat: >-
-    [TROU: nature du contrat (apprentissage ou professionnalisation) et durée
-    d'engagement non précisées. Le cycle dure 3 ans ; savoir si le contrat est
-    signé pour les 3 années ou renouvelé annuellement change l'argumentaire —
-    un engagement de 3 ans est un argument fort côté entreprise. cf.
-    QUESTIONS_PHASE0.md B3]
+    [TROU: apprentissage ou professionnalisation ? Non précisé. Sans impact sur
+    l'argumentaire, mais l'information figure souvent dans les offres et servira
+    au filtrage. cf. QUESTIONS_PHASE0.md B3]
 
 # -----------------------------------------------------------------------------
 # EXPÉRIENCES PROFESSIONNELLES

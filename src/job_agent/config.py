@@ -130,11 +130,47 @@ class ConfigZones(_Base):
         return self
 
 
+class PoidsScoring(_Base):
+    """Répartition entre intitulé et description.
+
+    La géographie n'apparaît pas ici : elle multiplie le résultat au lieu de s'y
+    ajouter (voir `matching.scoring.calculer`).
+    """
+
+    intitule: Annotated[float, Field(ge=0.0)] = 0.75
+    description: Annotated[float, Field(ge=0.0)] = 0.25
+
+    @model_validator(mode="after")
+    def _somme_non_nulle(self) -> PoidsScoring:
+        if self.intitule + self.description <= 0:
+            raise ValueError("la somme des poids de scoring doit être strictement positive")
+        return self
+
+
+class ConfigScoring(_Base):
+    poids: PoidsScoring = Field(default_factory=PoidsScoring)
+    mots_cles_metier: dict[str, Annotated[float, Field(ge=0.0, le=1.0)]] = Field(
+        default_factory=dict
+    )
+    mots_cles_exclusion: list[str] = Field(default_factory=list)
+    plafond_si_exclusion: Annotated[float, Field(ge=0.0, le=1.0)] = 0.15
+
+    @model_validator(mode="after")
+    def _pas_de_terme_des_deux_cotes(self) -> ConfigScoring:
+        metier = {t.casefold() for t in self.mots_cles_metier}
+        exclusion = {t.casefold() for t in self.mots_cles_exclusion}
+        conflit = sorted(metier & exclusion)
+        if conflit:
+            raise ValueError(f"termes à la fois valorisés et exclus : {conflit}")
+        return self
+
+
 class ConfigMatching(_Base):
     seuil_envoi_auto: Annotated[float, Field(ge=0.0, le=1.0)] = 0.75
     priorite_haute_toujours_manuelle: bool = True
     signaler_hors_zone: bool = True
     zones: ConfigZones = Field(default_factory=ConfigZones)
+    scoring: ConfigScoring = Field(default_factory=ConfigScoring)
 
 
 class ConfigGeneration(_Base):
@@ -159,6 +195,10 @@ class ConfigGeneration(_Base):
 class ConfigSource(_Base):
     active: bool = False
     quota_requetes_par_jour: Annotated[int, Field(gt=0)] = 500
+    departements: list[str] = Field(default_factory=list)
+    natures_contrat: list[str] = Field(default_factory=list)
+    mots_cles: list[str] = Field(default_factory=list)
+    limite_par_recherche: Annotated[int, Field(gt=0, le=1000)] = 150
 
 
 class ConfigSources(_Base):

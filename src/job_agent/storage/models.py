@@ -220,7 +220,11 @@ class Offre(Base):
     type_contrat: Mapped[str | None] = mapped_column(String(64))
     lieu: Mapped[str | None] = mapped_column(String(255))
     url: Mapped[str | None] = mapped_column(String(1024))
+    url_postulation: Mapped[str | None] = mapped_column(String(1024))
     source: Mapped[str] = mapped_column(String(64), nullable=False)
+    #: Identifiant de l'offre chez la source. Permet de la retrouver côté API
+    #: sans dépendre de l'empreinte de dédoublonnage, qui est un dérivé.
+    identifiant_source: Mapped[str | None] = mapped_column(String(64))
     description_brute: Mapped[str | None] = mapped_column(Text)
     date_publication: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     date_detection: Mapped[datetime] = mapped_column(
@@ -232,6 +236,9 @@ class Offre(Base):
     hash_dedup: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
 
     score_pertinence: Mapped[float | None] = mapped_column(Float)
+    #: Détail lisible du score : pourquoi cette offre remonte. Affiché dans la
+    #: file de validation — un score nu ne permet pas d'arbitrer.
+    score_raisons: Mapped[str | None] = mapped_column(Text)
     statut: Mapped[StatutOffre] = mapped_column(
         Enum(StatutOffre, native_enum=False, length=32),
         default=StatutOffre.DETECTEE,

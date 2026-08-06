@@ -68,10 +68,91 @@ matching:
   # Une offre hors zone est signalée, jamais écartée silencieusement (§3.3).
   signaler_hors_zone: true
 
+  # Codes de département (« 13 ») ou noms de zone (« Bouches-du-Rhône »).
+  # Les codes sont plus fiables : c'est ce que renvoie France Travail.
   zones:
-    priorite_1: ["Var", "Bouches-du-Rhône"]
-    priorite_2: []          # [À COMPLÉTER : QUESTIONS_PHASE0.md C3]
-    eliminatoires: []       # [À COMPLÉTER : QUESTIONS_PHASE0.md C3]
+    priorite_1: ["83", "13"]   # Var, Bouches-du-Rhône
+    priorite_2: []             # [À COMPLÉTER : QUESTIONS_PHASE0.md C3]
+    eliminatoires: []          # [À COMPLÉTER : QUESTIONS_PHASE0.md C3]
+
+  # Scoring de pertinence. La géographie n'est pas un poids ici : elle
+  # MULTIPLIE la pertinence métier (1.0 en priorité 1, 0.6 en priorité 2,
+  # 0.15 hors zone, 0.0 éliminatoire). En additif, toute offre bien située
+  # récoltait un socle de points sans rapport avec le métier.
+  scoring:
+    poids:
+      intitule: 0.75      # l'intitulé est le signal le plus fiable
+      description: 0.25   # bavarde et bruitée, donc moins pondérée
+
+    plafond_si_exclusion: 0.15
+
+    # Termes valorisants et leur poids (0 à 1). Modifiables librement :
+    # c'est le principal levier de réglage de la veille.
+    mots_cles_metier:
+      "systeme embarque": 1.0
+      "systemes embarques": 1.0
+      "electronique embarquee": 1.0
+      "informatique industrielle": 0.9
+      "logiciel embarque": 1.0
+      "firmware": 1.0
+      "microcontroleur": 0.9
+      "banc de test": 0.9
+      "test et validation": 0.85
+      "banc d'essai": 0.85
+      "hil": 0.8
+      # « validation » seul n'est PAS listé : il matche « validation du
+      # dossier » ou « validation de la candidature » dans n'importe quelle
+      # annonce RH. Constaté sur les offres réelles.
+      "instrumentation": 0.8
+      "acquisition de donnees": 0.85
+      "faisceau": 0.8
+      "harnais": 0.8
+      "cablage": 0.7
+      "cableur": 0.7
+      "electronique": 0.7
+      "electrotechnique": 0.6
+      "automatisme": 0.6
+      "bureau d'etudes": 0.6
+      "motorsport": 1.0
+      "sport automobile": 1.0
+      "competition automobile": 1.0
+      "aeronautique": 0.8
+      "spatial": 0.8
+      "defense": 0.7
+      "automobile": 0.7
+      "mecatronique": 0.85
+      "capteur": 0.75
+      "arduino": 0.7
+      "stm32": 0.8
+      "vhdl": 0.7
+      "python": 0.5
+      "ingenieur": 0.5
+      # « alternance » n'est délibérément PAS listé : toutes les offres
+      # collectées le sont déjà, le terme ne discrimine rien et donnait
+      # auparavant un socle de points à n'importe quelle annonce.
+
+    # Termes qui, présents dans l'INTITULÉ, plafonnent le score.
+    # Non éliminatoires : l'offre reste consultable et l'exclusion discutable.
+    # « cigarette électronique » est un cas réel remonté par l'API sur le
+    # mot-clé « electronique ».
+    mots_cles_exclusion:
+      - "cigarette"
+      - "vendeur"
+      - "vendeuse"
+      - "restauration"
+      - "boucher"
+      - "boulanger"
+      - "coiffure"
+      - "esthetique"
+      - "caissier"
+      - "caissiere"
+      - "serveur en salle"
+      - "employe polyvalent"
+      - "agent d'entretien"
+      - "aide a domicile"
+      - "petite enfance"
+      - "commercial sedentaire"
+      - "teleconseiller"
 
 # --- Génération -------------------------------------------------------------
 generation:
@@ -97,6 +178,26 @@ sources:
   france_travail:
     active: true
     quota_requetes_par_jour: 500
+    departements: ["13", "83"]
+
+    # Filtre alternance réel. Vérifié le 2026-08-05 : le paramètre
+    # `alternance=true` de l'API ne filtre PAS — seul `natureContrat` fonctionne.
+    #   E2 = contrat d'apprentissage
+    #   FS = contrat de professionnalisation
+    natures_contrat: ["E2", "FS"]
+
+    # Vide = on récupère TOUTES les offres d'alternance des départements visés
+    # et le scoring trie. C'est le mode recommandé : filtrer côté API ferait
+    # rater les offres dont le vocabulaire n'a pas été anticipé (« mécatronique »,
+    # « bureau d'études », « instrumentation »…).
+    #
+    # Si la liste est renseignée, chaque terme donne lieu à une requête séparée
+    # et les résultats sont unionnés (sémantique OU) — l'API traite `motsCles`
+    # en ET, ce qui rendrait une liste inutilisable autrement.
+    mots_cles: []
+
+    limite_par_recherche: 150
+
   la_bonne_alternance:
     active: false           # Phase 6
   ats:

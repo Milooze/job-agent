@@ -4,6 +4,144 @@ Ordre antichronologique : la session la plus récente en premier.
 
 ---
 
+## Session 4 — 2026-08-06 — Phase 2 : la veille France Travail
+
+Dépôt passé en privé par Mathis. Identifiants France Travail fournis et
+vérifiés en conditions réelles. **149 tests au vert**, dont zéro appel réseau.
+
+### Ce que l'API fait vraiment (vérifié le 2026-08-05, pas lu dans une doc)
+
+Quatre comportements découverts en sondant l'API avant d'écrire une ligne de
+connecteur. Trois auraient produit des bugs silencieux.
+
+1. **Le paramètre `alternance=true` ne filtre pas.** Une recherche large le
+   positionnant remonte 288 offres dont **aucune** n'a `alternance: true`. Le
+   seul filtre qui fonctionne est `natureContrat` : `E2` pour l'apprentissage,
+   `FS` pour la professionnalisation. Un connecteur écrit sur la foi du nom du
+   paramètre aurait rempli la base d'offres en CDI.
+2. **`motsCles` est un ET, pas un OU.** `natureContrat=E2` + départements 13 et
+   83 donne 472 offres ; ajouter `motsCles=electronique` la fait tomber à **1**.
+   Concaténer une liste de termes revient donc à ne rien remonter.
+3. **Une recherche sans résultat renvoie 204 avec un corps vide.** `.json()`
+   lève une exception dessus. Une veille qui ne trouve rien un jour aurait
+   planté au lieu de rapporter zéro.
+4. **`contact.courriel` n'est presque jamais une adresse.** Sur 13 offres
+   renseignant le champ, **zéro** vraie adresse : toutes contenaient la phrase
+   « Pour postuler, utiliser le lien suivant : https://… ». Voir D-17.
+
+### D-14 — Filtre grossier côté API, filtre fin côté scoring
+
+**Retenu :** aucune liste de mots-clés par défaut. On récupère toutes les offres
+d'alternance des départements visés (~300) et le scoring trie.
+**Alternative écartée :** filtrer par mots-clés côté API. Rejetée à cause du ET
+(constat 2), mais aussi sur le fond : filtrer à la source fait rater les offres
+dont le vocabulaire n'a pas été anticipé — « mécatronique », « bureau
+d'études », « instrumentation ». Le coût du mode large est ~4 appels API par
+veille, contre un quota de 500/jour.
+**Conservé quand même :** si une liste de mots-clés est renseignée, chaque terme
+donne lieu à une requête distincte et les résultats sont unionnés — la
+sémantique OU attendue. Utile le jour où Mathis élargira à d'autres départements
+sans vouloir tout rapatrier.
+
+### D-15 — La géographie multiplie la pertinence, elle ne s'y ajoute pas
+
+**Problème constaté sur données réelles :** avec un modèle additif
+(`0.5×intitulé + 0.2×description + 0.3×géo`), « Facteur / Factrice en
+alternance » à Marseille sortait à **0.37**, devant des offres techniques
+lointaines. Toute offre bien située récoltait un socle de points sans aucun
+rapport avec le métier.
+**Retenu :** `score = pertinence_métier × facteur_géographique`, le facteur
+valant 1.0 en priorité 1, 0.6 en priorité 2, 0.15 hors zone, 0.0 en zone
+éliminatoire.
+**Effet :** une pertinence métier nulle donne un score nul où qu'elle soit. Une
+offre pertinente hors zone reste visible, atténuée — jamais supprimée (§3.3).
+**Résultat mesuré :** avant, 6 offres au-dessus de 0.35 dont 4 sans rapport ;
+après, 2 offres au-dessus de 0.5 et 210 à zéro.
+
+### D-16 — Combinaison saturante des mots-clés plutôt qu'une moyenne
+
+**Retenu :** `1 − Π(1 − poids)` sur les trois meilleurs termes.
+**Raison :** avec une moyenne, « systèmes embarqués » (poids 1.0) seul dans un
+intitulé donnait 0.33 — le terme le plus discriminant du profil de Mathis était
+dilué par les cases vides. En saturant, un seul terme fort suffit à faire
+remonter l'offre, et trois termes moyens se cumulent sans jamais dépasser 1.
+Le plafond à trois termes évite qu'une annonce bavarde ne sature le score en
+égrenant du vocabulaire technique.
+
+### D-17 — France Travail alimente la file « formulaire », pas l'envoi d'e-mails
+
+**Constat :** aucune adresse exploitable sur l'ensemble des offres examinées.
+**Conséquence sur le projet, qui dépasse la Phase 2 :** le module d'envoi
+automatique (Phase 4) ne sera quasiment jamais alimenté par France Travail. Les
+offres partent en file « à faire à la main » (§C5), avec la lettre générée et le
+lien de candidature.
+**Ce qui alimentera réellement l'envoi :** les pages carrières et ATS des
+entreprises cibles (Phase 6) et les candidatures spontanées. **La Phase 6 pèse
+donc plus lourd dans l'économie du projet que le découpage initial ne le
+laissait penser.**
+**Garde-fou posé :** `email_exploitable()` valide strictement avant de retenir
+une adresse, et ne « répare » rien. Une adresse extraite à la pince d'un texte
+libre n'aurait pas d'origine traçable au sens du §6.
+
+### Réglages de mots-clés issus de l'observation
+
+- **« alternance » retiré** des termes valorisants : toutes les offres
+  collectées le sont déjà, le terme ne discrimine rien et donnait un socle de
+  points à n'importe quelle annonce.
+- **« validation » seul retiré** : matche « validation du dossier » et
+  « validation de la candidature » dans à peu près toutes les annonces RH. Seuls
+  « test et validation », « banc d'essai » et « HIL » sont conservés.
+- **Écriture inclusive aplatie à la normalisation.** « Commercial(e) Sédentaire »
+  ne correspondait pas au terme d'exclusion « commercial sedentaire » à cause
+  des frontières de mots, et l'offre passait. Traité pour `(e)`, `(ne)`,
+  `(trice)`, `·e`, etc.
+
+### Résultat de la première veille réelle
+
+300 offres reçues, 85 doublons, **215 nouvelles**. Distribution des scores :
+
+| Palier | Offres |
+|-|-|
+| ≥ 0.50 | **2** |
+| 0.30–0.49 | 0 |
+| 0.15–0.29 | 3 |
+| < 0.15 | 210 |
+
+**C'est le résultat le plus important de la session, et il n'est pas technique :
+France Travail n'a quasiment rien pour ce profil dans le 13 et le 83.** Les deux
+offres qui sortent sont « Technicien Bureau d'Études » et « Gestionnaire de
+flotte automobile » — ni l'une ni l'autre n'est de l'électronique embarquée.
+Ce n'est pas un défaut du scoring : les offres n'existent pas. Cela confirme
+D-17 par un autre chemin, et suggère que la valeur du projet se jouera sur les
+candidatures spontanées et les ATS bien plus que sur les offres publiées.
+
+### Deux bugs de test corrigés, dont un sérieux
+
+1. **Un test déclenchait un vrai appel réseau.** `search` étant passé de
+   « non implémenté » à implémenté, le test générique qui vérifiait le code de
+   sortie 2 lançait une veille complète contre l'API. Détecté par la durée de la
+   suite : 6,5 s au lieu de 2,2 s. Un test qui consomme un quota API est un test
+   qui finira par échouer sans raison.
+2. Une assertion mal écrite sur les frontières de mots vérifiait une
+   sous-chaîne de la chaîne de raisons, donc toujours vraie. Réécrite pour
+   comparer les scores avec et sans le terme.
+
+### Anonymisation de la fixture
+
+La capture d'offres réelles contenait le nom de deux recruteuses. Les tests
+portent sur la forme des données, pas sur l'identité : les noms sont remplacés
+par un marqueur. §4.1 — les données de contact de tiers restent locales, et un
+dépôt distant reste un service tiers même privé.
+
+### Écart avec le plan
+
+Les **logs structurés**, reportés de la Phase 1 à la Phase 2, glissent encore.
+Le pipeline journalise via `logging` (niveaux et messages en place) mais la
+rotation quotidienne sur disque n'est pas câblée. À faire avant la Phase 4,
+où la trace d'envoi devient une obligation (§9).
+
+---
+
 ## Session 3 — 2026-08-05 — Phase 1 : le socle
 
 Plan validé par Mathis. Réponses reçues sur la CAO, le statut ISEN et LinkedIn.

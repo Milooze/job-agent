@@ -11,14 +11,28 @@ from job_agent.cli import CODE_NON_IMPLEMENTE, app
 
 runner = CliRunner()
 
-COMMANDES_A_VENIR = ["search", "generate", "review", "send", "check", "report"]
+COMMANDES_A_VENIR = ["generate", "review", "send", "check", "report"]
 
 
 def test_help() -> None:
     resultat = runner.invoke(app, ["--help"])
     assert resultat.exit_code == 0
-    for commande in [*COMMANDES_A_VENIR, "config", "statut", "stop", "reprendre", "db"]:
+    for commande in [*COMMANDES_A_VENIR, "config", "statut", "stop", "reprendre", "db", "search"]:
         assert commande in resultat.stdout
+
+
+def test_search_sans_source_active_echoue(tmp_path: Path, config_valide, ecrire_config) -> None:
+    """Aucun appel réseau : la commande doit s'arrêter avant d'instancier une source."""
+    config_valide["sources"]["france_travail"]["active"] = False
+    resultat = runner.invoke(app, ["search", "--chemin", str(ecrire_config(config_valide))])
+    assert resultat.exit_code == 1
+    assert "Aucune source active" in resultat.output
+
+
+def test_offres_sans_base(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("JOB_AGENT_DB_PATH", str(tmp_path / "absente.db"))
+    resultat = runner.invoke(app, ["offres"])
+    assert resultat.exit_code == 1
 
 
 def test_version() -> None:

@@ -11,13 +11,17 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+from dotenv import load_dotenv
 from pydantic import ValidationError
 from sqlalchemy import func, select
 
 from job_agent import __version__, securite
 from job_agent.config import DEFAUT_CHEMIN_CONFIG, charger_config, chemin_base
 from job_agent.storage.db import creer_moteur, creer_session, initialiser_base, sauvegarder_base
-from job_agent.storage.models import Candidature, Offre, StatutCandidature
+from job_agent.storage.models import Candidature, Offre, StatutCandidature, StatutOffre
+
+# Les secrets vivent dans `.env`, jamais dans `config.yaml`.
+load_dotenv()
 
 app = typer.Typer(
     help="Agent de veille, de candidature et de relance pour la recherche d'alternance.",
@@ -193,9 +197,85 @@ def db_backup() -> None:
 
 
 @app.command()
-def search() -> None:
-    """Cherche des offres sur les sources actives. (Phase 2)"""
-    _non_implemente(2, "la recherche d'offres")
+def search(
+    chemin: Annotated[Path, typer.Option("--chemin", "-c")] = DEFAUT_CHEMIN_CONFIG,
+    limite: Annotated[int, typer.Option("--limite", "-n", help="Plafonne les résultats par source.")] = 0,
+) -> None:
+    """Interroge les sources actives et enregistre les offres trouvées."""
+    from job_agent import veille
+
+    cfg = _charger_ou_sortir(chemin)
+    if limite > 0:
+        cfg.sources.france_travail.limite_par_recherche = limite
+
+    sources = veille.sources_actives(cfg)
+    if not sources:
+        typer.secho("Aucune source active dans config.yaml.", fg=typer.colors.YELLOW, err=True)
+        raise typer.Exit(1)
+
+    typer.echo(f"Sources : {', '.join(s.nom for s in sources)}")
+    moteur = creer_moteur()
+    initialiser_base(moteur)
+    with creer_session(moteur) as session:
+        rapport = veille.executer(session, sources, cfg)
+
+    for erreur in rapport.erreurs:
+        typer.secho(f"⚠ {erreur}", fg=typer.colors.YELLOW, err=True)
+
+    typer.echo(
+        f"\n{rapport.offres_recues} offres reçues\n"
+        f"  doublons écartés : {rapport.doublons_ecartes}\n"
+        f"  nouvelles        : {rapport.nouvelles}\n"
+        f"  déjà connues     : {rapport.deja_connues}\n"
+        f"  hors zone        : {rapport.hors_zone}   (signalées, pas écartées)\n"
+        f"  exclues (mots-clés) : {rapport.exclues}\n"
+        f"  avec adresse e-mail : {rapport.avec_email}\n"
+        f"  à traiter à la main : {rapport.a_traiter_a_la_main}"
+    )
+    if rapport.erreurs:
+        raise typer.Exit(1)
+
+
+@app.command()
+def offres(
+    limite: Annotated[int, typer.Option("--limite", "-n")] = 20,
+    minimum: Annotated[float, typer.Option("--min", help="Score minimal.")] = 0.0,
+    tout: Annotated[bool, typer.Option("--tout", help="Inclure écartées et hors zone.")] = False,
+) -> None:
+    """Liste les offres en base, les mieux notées d'abord."""
+    base = chemin_base()
+    if not base.is_file():
+        typer.echo("Aucune base. Lancer `job-agent search`.")
+        raise typer.Exit(1)
+
+    with creer_session(creer_moteur(base)) as session:
+        requete = select(Offre).order_by(Offre.score_pertinence.desc().nulls_last())
+        if not tout:
+            requete = requete.where(Offre.statut != StatutOffre.ECARTEE)
+        if minimum > 0:
+            requete = requete.where(Offre.score_pertinence >= minimum)
+
+        lignes = list(session.scalars(requete.limit(limite)))
+        if not lignes:
+            typer.echo("Aucune offre correspondante.")
+            return
+
+        for offre_ligne in lignes:
+            score = offre_ligne.score_pertinence or 0.0
+            couleur = (
+                typer.colors.GREEN
+                if score >= 0.6
+                else typer.colors.YELLOW
+                if score >= 0.35
+                else typer.colors.RED
+            )
+            marqueur = " [HORS ZONE]" if offre_ligne.statut is StatutOffre.HORS_ZONE else ""
+            typer.secho(f"\n{score:.2f}  {offre_ligne.intitule[:70]}{marqueur}", fg=couleur, bold=True)
+            typer.echo(f"      {offre_ligne.entreprise.nom} — {offre_ligne.lieu or 'lieu inconnu'}")
+            if offre_ligne.score_raisons:
+                typer.echo(f"      {offre_ligne.score_raisons}")
+            if offre_ligne.url:
+                typer.echo(f"      {offre_ligne.url}")
 
 
 @app.command()

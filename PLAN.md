@@ -3,7 +3,7 @@
 > Source de vérité : `PROMPT_CLAUDE_CODE_job_agent.md` (cahier des charges).
 > Ce fichier est mis à jour à la fin de chaque session de travail.
 
-**Dernière mise à jour :** 2026-08-05 — fin de session 3 (Phase 1 livrée, 76 tests au vert).
+**Dernière mise à jour :** 2026-08-06 — fin de session 4 (Phase 2 livrée, 149 tests au vert).
 
 ---
 
@@ -13,8 +13,8 @@
 |-|-|-|-|
 | **0** | Interview + choix de stack + `PLAN.md` | Questions posées, plan validé par Mathis | ✅ **Terminée** — plan validé le 2026-08-05 |
 | **1** | Socle : structure, config, DB, modèles, CLI vide, tests | `pytest` vert, `job-agent --help` fonctionne | ✅ **Terminée** — 76 tests au vert |
-| **2** | Module A — France Travail + dédoublonnage + scoring + `job-agent search` | Offres réelles en base, consultables | 🟡 **Prochaine** — nécessite les identifiants France Travail |
-| **3** | Module B — profil, gabarits, génération LM, vérification factualité, export PDF, **sans envoi** | 5 lettres générées à relire | ⚪ Non démarrée |
+| **2** | Module A — France Travail + dédoublonnage + scoring + `job-agent search` | Offres réelles en base, consultables | ✅ **Terminée** — 215 offres réelles en base |
+| **3** | Module B — profil, gabarits, génération LM, vérification factualité, export PDF, **sans envoi** | 5 lettres générées à relire | 🟡 **Prochaine** — nécessite une clé API Anthropic |
 | **4** | Envoi Gmail : OAuth, dry-run, vérifs pré-envoi, file de validation, quotas, fenêtres horaires | 1 e-mail réel vers l'adresse de test | ⚪ Non démarrée |
 | **5** | Module C — lecture des réponses, classification, moteur de relance, planification | Séquence complète simulée | ⚪ Non démarrée |
 | **6** | Sources supplémentaires (La Bonne Alternance, ATS des cibles) | ≥ 3 sources actives | ⚪ Non démarrée |
@@ -24,13 +24,13 @@
 
 ---
 
-## 2. Décisions de stack (proposées — à confirmer)
+## 2. Décisions de stack (validées)
 
-Ces choix sont les défauts retenus faute de réponse à la Phase 0. Chacun est argumenté dans `JOURNAL.md` et reste révisable **sans coût** tant que la Phase 1 n'a pas démarré.
+Choix validés le 2026-08-05. Chacun est argumenté dans `JOURNAL.md`.
 
 | Sujet | Choix par défaut | Pourquoi |
 |-|-|-|
-| Langage | **Python 3.12** | Écosystème le plus complet pour ce pipeline précis (Gmail API, parsing, planification, PDF, tests). |
+| Langage | **Python ≥ 3.11** | Écosystème le plus complet pour ce pipeline précis (Gmail API, parsing, planification, PDF, tests). |
 | Base de données | **SQLite** + SQLAlchemy 2.x + Alembic | Fichier local, zéro serveur, migrations versionnées. Sauvegarde = copie de fichier. |
 | CLI | **Typer** | Typage natif, `--help` généré, sous-commandes lisibles. |
 | Planification | **Exécutions ponctuelles avec rattrapage** | Plus robuste : une machine éteinte ne fait pas sauter une relance. Fonctionne aussi bien en mode continu (cron/planificateur toutes les heures). |
@@ -43,15 +43,15 @@ Ces choix sont les défauts retenus faute de réponse à la Phase 0. Chacun est 
 
 ## 3. Détail des phases
 
-### Phase 0 — Interview et cadrage *(en cours)*
+### Phase 0 — Interview et cadrage ✅
 
 - [x] Lecture et analyse du cahier des charges
 - [x] `QUESTIONS_PHASE0.md` — les 17 questions du §12 sous forme remplissable
 - [x] `PLAN.md` (ce fichier)
 - [x] `JOURNAL.md` initialisé
 - [x] `.gitignore` durci (secrets, base, logs, PDF de CV)
-- [ ] **Réponses de Mathis** (bloquant pour la Phase 3, pas pour les Phases 1–2)
-- [ ] Validation du plan
+- [x] **Réponses de Mathis** — CAO, statut ISEN, LinkedIn, durée d'engagement, identifiants France Travail
+- [x] Validation du plan
 
 ### Phase 1 — Socle ✅
 
@@ -64,7 +64,7 @@ Ces choix sont les défauts retenus faute de réponse à la Phase 0. Chacun est 
 - [x] Migration Alembic initiale + **sauvegarde automatique de la base avant migration**
 - [x] Squelette CLI Typer — les commandes non livrées échouent explicitement (code 2)
 - [x] **Coupe-circuit** (`job-agent stop` / `reprendre`) — livré avant le module d'envoi
-- [ ] Logs structurés horodatés avec rotation quotidienne — *reporté en Phase 2, où il y aura enfin quelque chose à journaliser*
+- [x] ~~Logs structurés~~ — *reportés en Phase 4 : voir Phase 2*
 - [x] Tests : config, modèles, transitions interdites, sauvegarde, CLI, dérive de schéma
 
 **Critère de sortie atteint :** 76 tests au vert, `job-agent --help` liste toutes les commandes.
@@ -81,18 +81,31 @@ Ce que le socle garantit déjà, avant même qu'un e-mail puisse partir :
 | Vérification factuelle non désactivable | Rejetée à la validation de `config.yaml` |
 | Envois coupables à tout instant | Verrou sur disque, survit à l'arrêt du process |
 
-### Phase 2 — Module A (veille)
+### Phase 2 — Module A (veille) ✅
 
-- [ ] Interface `SourceOffres.chercher(criteres) -> list[Offre]`
-- [ ] Connecteur **API France Travail** : auth, pagination, quota, cache, gestion d'erreurs
-- [ ] Normalisation des offres vers le modèle interne
-- [ ] Dédoublonnage par `hash_dedup` (entreprise + intitulé + lieu normalisés)
-- [ ] Scoring de pertinence : intitulé, secteur, contrat, **distance géographique**, mots-clés techniques
-- [ ] Marquage explicite `hors_zone` (jamais d'écartement silencieux — §3.3)
-- [ ] `job-agent search` + `job-agent offres list`
-- [ ] Tests avec réponses API figées (fixtures), zéro appel réseau
+- [x] Interface `SourceOffres.chercher(criteres) -> list[OffreNormalisee]`
+- [x] Connecteur **API France Travail** : OAuth2 avec jeton mis en cache, pagination, gestion 204/206/429
+- [x] Normalisation vers le modèle interne
+- [x] Dédoublonnage par `hash_dedup` (entreprise + intitulé + lieu normalisés)
+- [x] Scoring de pertinence explicable — chaque score porte ses raisons
+- [x] Marquage explicite `hors_zone` (§3.3)
+- [x] `job-agent search` et `job-agent offres`
+- [x] Tests sur fixtures d'offres réelles, **zéro appel réseau**
+- [ ] Logs structurés avec rotation quotidienne — *reporté en Phase 4, où la trace d'envoi devient obligatoire (§9)*
 
-**Critère de sortie :** des offres réelles en base, consultables et triées par score.
+**Critère de sortie atteint :** 215 offres réelles en base, consultables et triées.
+
+Ce que la veille a appris sur l'API, vérifié en conditions réelles :
+
+| Constat | Conséquence |
+|-|-|
+| `alternance=true` ne filtre pas | Filtrage par `natureContrat` : `E2` apprentissage, `FS` professionnalisation |
+| `motsCles` est un ET | Une requête par terme, résultats unionnés. Par défaut : aucun mot-clé, le scoring trie |
+| 204 quand aucun résultat | Traité comme liste vide, `.json()` planterait |
+| `contact.courriel` n'est presque jamais une adresse | Validation stricte ; sinon file « formulaire » |
+
+**Résultat de la première veille : 2 offres pertinentes sur 215.** France Travail
+n'a quasiment rien pour ce profil dans le 13 et le 83 — voir `JOURNAL.md` D-17.
 
 ### Phase 3 — Module B (candidature, sans envoi)
 
