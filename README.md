@@ -1,4 +1,4 @@
-# alternance — agent de candidature & relance automatisée
+# job-agent — agent de candidature & relance automatisée
 
 Outil local qui automatise la recherche d'alternance de bout en bout :
 

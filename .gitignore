@@ -1,6 +1,4 @@
-# ---------------------------------------------------------------
-# Secrets — ne JAMAIS commiter (cahier des charges §0.9, §11, §13)
-# ---------------------------------------------------------------
+# Secrets : jamais dans le dépôt (clés France Travail, Gmail, API)
 .env
 .env.*
 !.env.example
@@ -10,15 +8,13 @@ client_secret*.json
 *.pem
 *.key
 
-# Données personnelles et d'exploitation
-# ⚠️ Ce dépôt est PUBLIC — voir JOURNAL.md D-07.
+# Données personnelles et d'exploitation : jamais dans le dépôt
 data/identite.yaml
 !data/identite.example.yaml
 data/entreprises_cibles.csv
 !data/entreprises_cibles.example.csv
-data/candidatures.db
-data/candidatures.db-*
 data/*.db
+data/*.db-*
 data/backups/
 data/cv/*
 !data/cv/.gitkeep
@@ -37,7 +33,6 @@ __pycache__/
 *.egg-info/
 .venv/
 venv/
-.env.venv
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -46,68 +41,8 @@ htmlcov/
 dist/
 build/
 
-# Éditeurs / OS
-.vscode/
-.idea/
+# OS / éditeurs
 .DS_Store
 Thumbs.db
-
-# ---------------------------------------------------------------
-# Artefacts C/C++ (hérités du dépôt d'origine)
-# ---------------------------------------------------------------
-
-# Prerequisites
-*.d
-
-# Object files
-*.o
-*.ko
-*.obj
-*.elf
-
-# Linker output
-*.ilk
-*.map
-*.exp
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Libraries
-*.lib
-*.a
-*.la
-*.lo
-
-# Shared objects (inc. Windows DLLs)
-*.dll
-*.so
-*.so.*
-*.dylib
-
-# Executables
-*.exe
-*.out
-*.app
-*.i*86
-*.x86_64
-*.hex
-
-# Debug files
-*.dSYM/
-*.su
-*.idb
-*.pdb
-
-# Kernel Module Compile Results
-*.mod*
-*.cmd
-.tmp_versions/
-modules.order
-Module.symvers
-Mkfile.old
-dkms.conf
-
-# debug information files
-*.dwo
+.vscode/
+.idea/
